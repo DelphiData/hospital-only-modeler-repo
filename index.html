@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hospital Workflow Modeler</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="font-inter bg-thynk-gray text-gray-800">
+  <header class="text-center py-8 bg-white border-b border-gray-200">
+    <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900">Hospital Workflow Modeler</h1>
+    <p class="mt-2 text-gray-600 max-w-3xl mx-auto">
+      Duplicate of the internal modeler focused only on hospital-managed teams. No Thynk pricing, no navigator outsourcing—just hospital workload.
+    </p>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 xl:grid-cols-3 gap-8">
+    <section class="space-y-6 xl:col-span-1">
+      <div class="card">
+        <h2 class="card-title"><i class="fa-solid fa-sliders"></i> Core Assumptions</h2>
+        <label class="block mb-3">
+          <span class="label">Annual CT Studies</span>
+          <input id="ctVolume" type="number" value="40000" step="1000" class="input" />
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label><span class="label">“Blue” Rate (%)</span><input id="blueRate" type="number" value="12" class="input"></label>
+          <label><span class="label">Staff Overhead (%)</span><input id="overhead" type="number" value="20" class="input"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title"><i class="fa-solid fa-clock"></i> Time per Severity (mins)</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <label><span class="label">Blue</span><input id="tBlue" type="number" value="1" step="0.5" class="input"></label>
+          <label><span class="label">Green</span><input id="tGreen" type="number" value="2" step="0.5" class="input"></label>
+          <label><span class="label">Amber</span><input id="tAmber" type="number" value="5" step="0.5" class="input"></label>
+          <label><span class="label">Red</span><input id="tRed" type="number" value="10" step="0.5" class="input"></label>
+        </div>
+        <p class="hint mt-2">Applied to each module’s Red/Amber/Green plus the “Blue” population already managed.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title"><i class="fa-solid fa-user-nurse"></i> Hospital Staff Rates ($/hr)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label><span class="label">Resolution Specialist</span><input id="rateSpecialist" type="number" value="28" class="input"></label>
+          <label><span class="label">Clinical Navigator</span><input id="rateNavigator" type="number" value="65" class="input"></label>
+        </div>
+        <p class="hint mt-2">These rates only feed DIY/EHR cost of ownership below—no Thynk comparison is shown.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title"><i class="fa-solid fa-screwdriver-wrench"></i> DIY EHR Build-Out</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label><span class="label">One-time build hours (IT)</span><input id="epicBuild" type="number" value="600" step="20" class="input"></label>
+          <label><span class="label">Maintenance hrs / yr (IT)</span><input id="epicMaint" type="number" value="240" step="20" class="input"></label>
+          <label><span class="label">IT / Analyst $/hr</span><input id="rateIT" type="number" value="80" step="5" class="input"></label>
+          <label><span class="label">Clinical SME $/hr</span><input id="rateSME" type="number" value="120" step="5" class="input"></label>
+          <label><span class="label">SME committee hours (one-time)</span><input id="committeeHours" type="number" value="120" step="10" class="input"></label>
+          <label><span class="label">Roadmap delay (months)</span><input id="roadmapDelay" type="number" value="6" step="1" class="input"></label>
+        </div>
+        <div id="ehrCostSummary" class="mt-4 text-sm"></div>
+      </div>
+
+      <button id="recalc" class="btn-primary w-full">Recalculate</button>
+    </section>
+
+    <section class="space-y-6 xl:col-span-2">
+      <div id="kpis" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+
+      <div class="card">
+        <h2 class="card-title"><i class="fa-solid fa-sitemap"></i> Hospital Workflow</h2>
+        <div id="workflow"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title"><i class="fa-solid fa-table"></i> Annual Volumes & FTE Demand</h2>
+        <div id="table" class="overflow-x-auto"></div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="card-title mb-0"><i class="fa-solid fa-cubes"></i> Modules (select & expand)</h2>
+          <div class="flex gap-2">
+            <button id="enableAll" class="btn-ghost">Enable All</button>
+            <button id="disableAll" class="btn-ghost">Disable All</button>
+          </div>
+        </div>
+        <p class="hint mb-4">Check modules to include; edit findings per 1,000 CTs. Click a card for definitions and role-specific minutes.</p>
+        <div id="modules" class="space-y-3"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title"><i class="fa-solid fa-circle-info"></i> How hospital FTE requirements are estimated</h2>
+        <ul class="list-disc ml-6 space-y-2 text-sm text-gray-700">
+          <li><b>Findings:</b> Enabled module Red/Amber/Green counts per 1k CTs are scaled by annual CTs. “Blue” reflects non-actionable or already-managed cases.</li>
+          <li><b>Minutes:</b> Counts are multiplied by your time-per-severity assumptions.</li>
+          <li><b>FTE:</b> Minutes are grouped by primary role (Navigator vs Resolution Specialist). Available minutes/FTE = <code>1920 × 60 × (1 − overhead)</code>.</li>
+          <li><b>DIY EHR:</b> Build + maintenance math remains so hospital teams can model internal cost of ownership only.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-semibold text-gray-900 mb-2">Citations</h3>
+        <ol id="refs" class="text-xs text-gray-500 list-decimal list-inside space-y-1"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="text-center py-8 text-xs text-gray-500">© Hospital Workflow Modeler 2025 | Internal-only clone</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
