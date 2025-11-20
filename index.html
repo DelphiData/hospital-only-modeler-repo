@@ -9,6 +9,14 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
+    <script>
+    const password = prompt("Password:");
+    if (password !== "mySecret123") {
+      document.write("<h1>Access denied</h1>");
+      // Stop loading the rest of the page
+      throw new Error("Unauthorized");
+    }
+  </script>
 <body class="font-inter bg-thynk-gray text-gray-800">
   <header class="text-center py-8 bg-white border-b border-gray-200">
     <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900">Hospital Workflow Modeler</h1>
